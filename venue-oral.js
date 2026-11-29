@@ -56,6 +56,8 @@ async function abstractFromSite(path) {
   // 同一篇 Oral 可能既有 Oral 场次又有 Poster 场次，按标题去重
   const isOral = (x) => /accept \(oral\)/i.test(x.decision || '') || (x.eventtype === 'Oral' && x.decision)
   const orals = results.filter((x) => isOral(x) && !seen.has(norm(x.name)) && seen.add(norm(x.name)))
+  // 报告日期：这篇论文在会上的场次时间；个别没有场次时间的用会议开幕日期
+  const confStart = orals.map((x) => x.starttime).filter(Boolean).sort()[0]
   const old = fs.existsSync(OUT) ? Object.fromEntries(JSON.parse(fs.readFileSync(OUT, 'utf8')).papers.map((p) => [norm(p.title), p])) : {}
   const papers = []
   for (const [i, x] of orals.entries()) {
@@ -74,6 +76,8 @@ async function abstractFromSite(path) {
         topic: x.topic || '',
       }
     }
+    p.site = HOST + x.virtualsite_url // 会议官网论文页：没有 arXiv / OpenReview 链接时作为原文链接
+    p.date = x.starttime || confStart
     papers.push(p)
     console.log(`${i + 1}/${orals.length} ${p.arxivId || (p.abstract ? 'iclr-abstract' : 'NO ABSTRACT')}  ${p.title.slice(0, 60)}`)
   }
